@@ -1,0 +1,274 @@
+\documentclass{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+
+\title{Simulation d'une ferme intelligente\\
+Minimisation de l'envy sur graphe}
+
+\author{
+Ayoub Ouljihate \\
+Rayane Sahali \\
+Yani Zekhnine
+}
+
+\date{28 février 2026}
+
+\begin{document}    
+
+\maketitle
+
+\section{Introduction}
+
+Ce projet étudie un problème d’allocation de ressources indivisibles entre agents en présence d’un graphe de rivalités. Après chaque livraison, 
+un fermier doit attribuer $n$ ressources à $n$ animaux. Chaque animal possède un classement strict des ressources disponibles. 
+Par ailleurs, certaines paires d’animaux sont en conflit, ce qui est modélisé par un graphe de rivalités.
+
+Une allocation peut provoquer des tensions : un animal est dit en tension s’il préfère strictement la ressource attribuée à l’un de ses rivaux à 
+celle qu’il a reçue.
+
+\subsection*{But du projet}
+
+L’objectif principal est de concevoir et d’implémenter des algorithmes permettant de produire une allocation valide (bijection entre animaux 
+et ressources) qui minimise le nombre total d’animaux en tension.
+
+Plus précisément, le projet vise à :
+\begin{itemize}
+    \item Modéliser formellement le problème d’allocation avec rivalités ;
+    \item Implémenter plusieurs algorithmes (glouton, heuristique locale, algorithmes issus de la littérature) ;
+    \item Comparer leurs performances selon des critères quantitatifs.
+\end{itemize}
+
+\section{Métriques et critères d’évaluation}
+
+\subsection{Fonction coût}
+
+Pour une allocation $S$, nous définissons la fonction coût principale :
+
+\[
+C(S) = |\{ a \in A \mid \exists b \in N(a) \text{ tel que } S(b) \succ_a S(a) \}|
+\]
+
+Autrement dit, $C(S)$ correspond au nombre d’agents en tension (envieux) au sens de notre modèle initial.
+
+\subsection{Critères d’évaluation}
+
+Une solution $S_1$ est considérée meilleure qu’une solution $S_2$ si :
+\[
+C(S_1) < C(S_2)
+\]
+
+L’objectif principal du projet est de minimiser $C(S)$.
+
+\subsection*{Critère de réussite du projet}
+
+Le projet est considéré comme réussi si :
+\begin{itemize}
+    \item Le programme lit correctement une instance valide ;
+    \item Il produit une allocation bijective correcte ;
+    \item Il calcule et affiche la valeur de $C(S)$ ;
+    \item Il applique au moins un algorithme d’amélioration ;
+    \item Il retourne une solution de coût inférieur ou égal à la solution initiale.
+\end{itemize}
+
+\section{Algorithmes}
+
+Nous avons implémenté plusieurs méthodes afin de comparer des approches heuristiques classiques et une heuristique originale développée dans 
+le cadre de ce projet, ainsi que des algorithmes exacts issus de la littérature.
+
+\begin{itemize}
+    \item \textbf{Heuristique de recherche locale par échanges (proposée)} : à partir d’une allocation initiale, on effectue des échanges (swaps) entre 
+    paires d’agents dès qu’ils diminuent strictement $C$, avec un mécanisme de diversification en cas de stagnation.
+    \item \textbf{Serial Dictatorship (SD) / glouton} : les agents choisissent successivement leur meilleure ressource disponible (ordre fixé).
+    \item \textbf{Random Serial Dictatorship (RSD)} : on échantillonne plusieurs ordres aléatoires d’agents, on applique SD pour chaque ordre et 
+    on conserve la meilleure allocation obtenue selon $C$.
+    \item \textbf{Algorithm 1 (Dey et al., 2025)} : algorithme exact polynomial pour le cas $|P_a| = 1$, basé sur un problème de flot à 
+    coût minimum.
+    \item \textbf{Algorithm 2 (Dey et al., 2025)} : algorithme exact exponentiel pour le cas général (ensembles top-$t$), 
+    utilisé sur petites instances.
+\end{itemize}
+
+Ces méthodes sont conçues pour produire rapidement des allocations de bonne qualité pour notre objectif principal $C$.
+
+\paragraph{Remarque sur les métriques.}
+Il convient de distinguer deux fonctions objectif dans notre étude.
+Les algorithmes glouton, RSD et recherche locale optimisent la métrique principale $C(S)$ fondée sur un classement strict complet.
+En revanche, les Algorithms 1 et 2 de Dey et al. (2025) optimisent une métrique alternative $C_{2025}(S)$, définie à partir d’ensembles de 
+ressources préférées (top-$t$).
+Ces deux métriques correspondent à des cadres théoriques proches mais distincts, ce qui justifie une comparaison expérimentale séparée.
+
+\section{Implémentation}
+
+\subsection*{Organisation générale}
+
+Le projet est implémenté en langage Python 3. Nous avons structuré le code en plusieurs modules afin de séparer clairement :
+\begin{itemize}
+    \item La lecture et la validation des instances ;
+    \item La représentation interne des données ;
+    \item L’implémentation des différents algorithmes ;
+    \item Les outils de test et de comparaison expérimentale.
+\end{itemize}
+
+\subsection*{Structure du logiciel}
+
+Le projet est organisé en plusieurs fichiers :
+
+\begin{itemize}
+    \item \texttt{main.py} : point d’entrée du programme et comparateur d’algorithmes ;
+    \item \texttt{models.py} : structures de données (\texttt{Instance}, \texttt{Solution}) ;
+    \item \texttt{instance\_io.py} : lecture et validation des instances ;
+    \item \texttt{algorithms.py} : SD/glouton, calcul de $C$, et recherche locale ;
+    \item \texttt{algorithms\_literature.py} : RSD (best-of-trials) ;
+    \item \texttt{envy2025.py} : construction des ensembles $P_a$ (top-$t$) et calcul de $C_{2025}$ ;
+    \item \texttt{mincostflow.py} : solveur flot coût minimum (utilisé pour Algorithm 1) ;
+    \item \texttt{dey2025\_algo1.py} : implémentation de l’Algorithm 1 (et variante ``Optimally Happy'') ;
+    \item \texttt{bipartite\_matching.py} : Hopcroft--Karp (matching biparti) ;
+    \item \texttt{dey2025\_algo2.py} : implémentation de l’Algorithm 2 (exact exponentiel) ;
+    \item \texttt{tests.py} : génération d’instances aléatoires et stress tests.
+\end{itemize}
+
+\subsection*{Représentation des données}
+
+Les préférences sont représentées sous forme de listes de permutations.  
+Le graphe de rivalités est stocké comme un ensemble de couples $(a,b)$.  
+Une allocation est représentée par une liste \texttt{allocation} telle que \texttt{allocation[a]} correspond à la ressource attribuée à 
+l’agent $a$.
+Une matrice de rangs est pré-calculée afin de comparer les préférences en temps constant.
+
+\subsection*{Technologies utilisées}
+
+Le projet repose exclusivement sur Python 3 et les bibliothèques standards. Aucune bibliothèque externe n’a été utilisée.
+
+\section{Jalons et organisation temporelle}
+
+Le développement du projet s’est déroulé en plusieurs étapes successives, correspondant à des jalons intermédiaires structurants.
+
+\subsection*{Phase 0 : Exploration et redéfinition du sujet}
+
+\textbf{Début novembre -- 28 novembre : Jalon 0.1}  
+Recherche d’un premier sujet de projet et exploration de différentes pistes en algorithmique.  
+
+\textbf{28 novembre -- mi-décembre : Jalon 0.2}    
+Première orientation vers la résolution automatique de grilles de Sudoku
+par des méthodes combinatoires et de recherche. Cette phase exploratoire a permis d’identifier les limites scientifiques et l’originalité 
+insuffisante du sujet envisagé.
+
+\textbf{Fin décembre -- 23 janvier : Jalon 0.3}  
+Identification d’un nouveau problème plus adapté : minimisation de l’envy sur graphe.  
+Validation du changement de sujet et recentrage du projet.
+
+\subsection*{Phase 1 : Modélisation formelle et implémentation de base}
+
+\textbf{Mi-janvier -- 30 janvier : Jalon 1.1}  
+Modélisation formelle complète du problème :  
+\begin{itemize}
+    \item Définition des ensembles d’agents et de ressources ;
+    \item Définition d’une allocation comme bijection ;
+    \item Formalisation de la fonction coût $C(S)$ ;
+    \item Représentation du graphe de rivalités.
+\end{itemize}
+
+\textbf{23 janvier -- 27 février : Jalon 1.2 Recherche bibliographique approfondie.}
+
+Étude des travaux sur la fair division et la minimisation de l'envy sur graphe, notamment :
+\begin{itemize}
+    \item Mécanismes classiques (SD, RSD)~\cite{aziz2022} ;
+    \item Article de Dey et al.~(2025) sur le \emph{Minimum-Envy House Allocation over Graphs}~\cite{dey2025}.
+\end{itemize}
+
+Cette phase s’est révélée particulièrement exigeante. En effet, la littérature sur la fair division utilise des modèles et des notions d’équité 
+variés qui ne correspondent pas directement à notre fonction objectif $C(S)$. 
+Il a donc été nécessaire d’identifier précisément la classe de problèmes la plus proche du nôtre.
+
+De plus, les articles étudiés présentent principalement des résultats théoriques de complexité sans proposer d’heuristique directement applicable. 
+L’adaptation de ces résultats à notre cadre expérimental a nécessité un travail d’interprétation et de reformulation.
+
+\subsection*{Phase 2 : Implémentation algorithmique}
+
+\textbf{Fin janvier -- début février : Jalon 2.1}  
+Implémentation de l’algorithme glouton servant de baseline.  
+Validation de la bijectivité et calcul automatique du coût.
+
+\textbf{Début février -- mi-février : Jalon 2.2}  
+Implémentation de l’heuristique de recherche locale par échanges :
+\begin{itemize}
+    \item Exploration systématique des swaps ;
+    \item Acceptation des améliorations strictes ;
+    \item Mise en place d’un mécanisme de diversification ;
+    \item Gestion de l’arrêt prématuré en cas de stagnation.
+\end{itemize}
+
+\textbf{Mi-février : Jalon 2.3}  
+Implémentation d’algorithmes issus de la littérature :
+\begin{itemize}
+    \item Random Serial Dictatorship (RSD) ;
+    \item Algorithm 1 de Dey et al. (2025) (cas $|P_a|=1$) ;
+    \item Algorithm 2 de Dey et al. (2025) (cas général, exact mais exponentiel).
+\end{itemize}
+
+\textbf{Mi-février -- fin février : Jalon 2.4}  
+Développement d’un générateur d’instances aléatoires et mise en place de stress tests.  
+
+\section{Phases futures et planification prévisionnelle}
+
+\subsection*{Phase 3  : Visualisation graphique des instances}
+Mars 2026
+
+\begin{itemize}
+    \item Implémentation d’une visualisation du graphe de rivalités.
+    \item Mise en évidence des agents en tension dans une allocation donnée.
+    \item Comparaison visuelle des solutions.
+\end{itemize}
+
+
+\subsection*{Phase 4 : Analyse expérimentale approfondie}
+Fin mars -- début avril 2026
+
+\begin{itemize}
+    \item Étude statistique des performances (moyenne, variance, pire cas).
+    \item Analyse de l’impact de la taille $n$ et de la densité du graphe.
+    \item Comparaison avec les solutions exactes sur petites instances.
+\end{itemize}
+
+
+\subsection*{Phase 5 : Amélioration de l’heuristique}
+Avril 2026
+
+\begin{itemize}
+    \item Exploration d’échanges plus complexes (cycles de taille 3).
+    \item Ajustement des mécanismes de diversification.
+\end{itemize}
+
+\bigskip
+
+Cette organisation par jalons a permis une progression structurée du projet, avec un passage progressif de l’exploration théorique à 
+l’implémentation, puis à l’analyse expérimentale.
+
+\section{Conclusion intermédiaire}
+
+Le problème étudié appartient à la famille des problèmes de minimisation de l’envy sur graphe, qui sont théoriquement difficiles et 
+souvent NP-difficiles. Une résolution exacte devient impraticable pour des instances de taille réaliste. Dans ce contexte, une approche 
+heuristique fondée sur la recherche locale apparaît pertinente pour obtenir rapidement des solutions de bonne qualité sur 
+notre métrique principale $C(S)$.
+
+\begin{thebibliography}{9}
+
+\bibitem{dey2025}
+P. Dey, S. Gaspers, et al.
+\newblock \emph{The Complexity of Minimum-Envy House Allocation Over Graphs}.
+\newblock 2025.
+
+\bibitem{aziz2022}
+H. Aziz.
+\newblock \emph{Fair Division of Indivisible Goods: Recent Progress and Open Questions}.
+\newblock Artificial Intelligence, 2022.
+
+\end{thebibliography}
+
+\end{document}
